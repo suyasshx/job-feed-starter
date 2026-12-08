@@ -53,3 +53,19 @@ def fresher_feed(jobs):
     # Filter first, then dedupe. Deduping first let a "5+ years" post hide a
     # fresher post with the same company + title + city.
     return _clean([j for j in jobs if is_fresher(j)])
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    """Cleaned posts filtered by city and title text, newest first.
+
+    city: compared after normalize_city, so "bangalore" finds Bengaluru posts.
+    role_contains: text in the job title, ignoring case ("analyst").
+    fresher_only: False searches every post (still deduped and cleaned).
+    """
+    results = fresher_feed(jobs) if fresher_only else _clean(jobs)
+    if city and city.strip():
+        wanted = normalize_city(city)
+        results = [j for j in results if j["city"] == wanted]
+    if role_contains and role_contains.strip():
+        text = _norm(role_contains)
+        results = [j for j in results if text in _norm(j["title"])]
+    return sorted(results, key=lambda j: j.get("posted_on", ""), reverse=True)
